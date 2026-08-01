@@ -4,10 +4,7 @@ export default defineConfig({
   test: {
     setupFiles: ['./test/setup.ts'],
     // Tests share one Postgres test database — run files sequentially.
-    pool: 'forks',
-    poolOptions: {
-      forks: { singleFork: true },
-    },
+    fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
