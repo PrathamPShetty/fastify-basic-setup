@@ -5,9 +5,9 @@ import { AuthSessionResponse, AuthTokens, LoginBody, RefreshBody, SignupBody } f
 import { AuthService } from './auth.service.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 
-const authRateLimit = {
-  rateLimit: { max: 10, timeWindow: '1 minute' },
-};
+import { config } from '../../config/env.js';
+
+const authRateLimit = config.isTest ? {} : { rateLimit: { max: 10, timeWindow: '1 minute' } };
 
 export default async function authRoutes(fastify: FastifyInstance): Promise<void> {
   const users = new UserRepository(fastify.prisma);

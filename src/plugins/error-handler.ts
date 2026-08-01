@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import { AppError } from '../lib/errors.js';
 import { config } from '../config/env.js';
@@ -16,26 +16,28 @@ function envelope(statusCode: number, code: string, message: string, details: un
 }
 
 async function errorHandlerPlugin(fastify: FastifyInstance): Promise<void> {
-  fastify.setErrorHandler((error, request, reply) => {
-    if (error instanceof AppError) {
+  fastify.setErrorHandler((rawError: unknown, request, reply) => {
+    if (rawError instanceof AppError) {
       return reply
-        .status(error.statusCode)
-        .send(envelope(error.statusCode, error.code, error.message, error.details));
+        .status(rawError.statusCode)
+        .send(envelope(rawError.statusCode, rawError.code, rawError.message, rawError.details));
     }
+
+    if (rawError instanceof Prisma.PrismaClientKnownRequestError) {
+      if (rawError.code === 'P2002') {
+        return reply.status(409).send(envelope(409, 'CONFLICT', 'Resource already exists'));
+      }
+      if (rawError.code === 'P2025') {
+        return reply.status(404).send(envelope(404, 'NOT_FOUND', 'Resource not found'));
+      }
+    }
+
+    const error = rawError as FastifyError;
 
     if (error.validation) {
       return reply
         .status(400)
         .send(envelope(400, 'VALIDATION_ERROR', 'Request validation failed', error.validation));
-    }
-
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
-        return reply.status(409).send(envelope(409, 'CONFLICT', 'Resource already exists'));
-      }
-      if (error.code === 'P2025') {
-        return reply.status(404).send(envelope(404, 'NOT_FOUND', 'Resource not found'));
-      }
     }
 
     // @fastify/jwt errors carry a statusCode (401) and a code starting with FST_JWT

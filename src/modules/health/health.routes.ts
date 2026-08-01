@@ -24,6 +24,7 @@ export default async function healthRoutes(fastify: FastifyInstance): Promise<vo
 
       try {
         await fastify.prisma.$queryRaw`SELECT 1`;
+        await fastify.redis.ping();
       } catch {
         return reply.status(503).send({ ...body, status: 'unavailable' });
       }

@@ -12,6 +12,13 @@ export interface GraphQLContext {
   };
 }
 
+declare module 'mercurius' {
+  interface MercuriusContext {
+    userId: GraphQLContext['userId'];
+    services: GraphQLContext['services'];
+  }
+}
+
 export function buildContextFactory(fastify: FastifyInstance) {
   const users = new UserRepository(fastify.prisma);
   const refreshTokens = new RefreshTokenRepository(fastify.prisma);

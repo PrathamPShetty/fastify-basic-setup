@@ -19,6 +19,8 @@ async function securityPlugin(fastify: FastifyInstance): Promise<void> {
     max: 100,
     timeWindow: '1 minute',
     redis: fastify.redis,
+    // Counters persist in Redis across test runs — disable limiting under test.
+    allowList: () => config.isTest,
   });
 }
 
